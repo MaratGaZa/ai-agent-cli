@@ -50,16 +50,16 @@ class MessageHandler:
         if not message:
             return "Пустое сообщение"
         
-        if message == "/exit":
+        if message == "/выход":
             return None
         
-        if message == "/new":
+        if message == "/нов":
             return "Создана новая сессия"
         
-        if message == "/ses":
+        if message == "/чаты":
             return "Выбор сессии"
         
-        if message == "/models":
+        if message == "/модели":
             return "Выбор модели"
         
         if session:
@@ -94,14 +94,40 @@ class MessageHandler:
         step_count = 0
         action_history: list = []
         
+        system_prompt = """You are an AI assistant that uses tools to help users. 
+CRITICAL: You must ALWAYS respond in valid JSON format. Never respond with plain text.
+
+Response formats:
+
+1. For using a tool (REQUIRED fields: thought, action, args):
+{"thought": "your reasoning", "action": "tool_name", "args": {"param": "value"}}
+
+Available tools:
+- weather: {"city": "city_name"} - city is optional, defaults to current location
+- calculator: {"expression": "math_expression"}
+- files: {"command": "ls|mkdir|cat|cd", "args": "arguments"}
+- search: {"query": "search_query"}
+
+2. For final answer:
+{"final_answer": "your response"}
+
+IMPORTANT: After receiving tool results, you must still respond in JSON format. If the tool result answers the user's question, use final_answer format. If you need to use another tool, use the tool format.
+
+NEVER respond with plain text. ALWAYS respond with valid JSON only."""
+        
         while step_count < self.max_steps:
             step_count += 1
             
             response = await self.llm_service.generate_response(
-                current_message
+                current_message,
+                system_prompt=system_prompt
             )
             
             response_type = self.llm_service.determine_response_type(response)
+            
+            if response_type == "invalid":
+                self.logger.warning(f"Invalid response format from LLM: {response}")
+                return response
             
             if response_type == "final_answer":
                 final_answer = self.llm_service.parse_final_answer(response)

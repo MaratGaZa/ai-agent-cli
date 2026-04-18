@@ -61,7 +61,7 @@ class OllamaClient:
                 response.raise_for_status()
                 data = response.json()
                 
-                content = data.get("message", {}).get("content", "")
+                content = data.get("response", "")
                 return content
                 
         except httpx.ConnectError as e:

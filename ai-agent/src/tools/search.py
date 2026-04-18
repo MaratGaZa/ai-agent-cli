@@ -15,7 +15,7 @@ class SearchTool:
             args: Tool arguments with 'query' key.
             
         Returns:
-            Search results as JSON string.
+            Search results as string.
             
         Raises:
             ToolExecutionError: If execution fails.
@@ -23,14 +23,15 @@ class SearchTool:
         query = args.get("query", "")
         
         if not query:
-            return json.dumps({"error": "Query is required"})
+            return "Ошибка: Требуется поисковый запрос"
         
         try:
-            url = f"https://google.com/search?q={query}"
+            url = f"https://duckduckgo.com/?q={query}"
             
             process = await asyncio.create_subprocess_exec(
                 "lynx",
                 "-dump",
+                "-nolist",
                 url,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE
@@ -40,13 +41,13 @@ class SearchTool:
             
             if process.returncode != 0:
                 error_msg = stderr.decode() if stderr else "Unknown error"
-                return json.dumps({"error": error_msg})
+                return f"Ошибка поиска: {error_msg}"
             
-            results = stdout.decode()
-            return json.dumps({"results": results})
+            results = stdout.decode().strip()
+            return f"Результаты поиска:\n{results}"
             
         except asyncio.TimeoutError:
-            return json.dumps({"error": "Timeout"})
+            return "Ошибка: Тайм-аут"
             
         except Exception as e:
             raise ToolExecutionError(f"Search tool failed: {e}") from e

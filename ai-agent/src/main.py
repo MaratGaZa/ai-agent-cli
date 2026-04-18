@@ -104,7 +104,13 @@ class AIAgent:
         self.logger.info("AI Agent started")
         
         print("\n=== AI Агент ===")
-        print("Команды: /exit, /new, /ses, /models")
+        print("""
+Команды:
+`/выход` - Выйти из агента
+`/нов` - Создать новую сессию
+`/чаты` - Выбрать сохраненную сессию
+`/модели` - Изменить модель
+""")
         print("Введите сообщение или команду (Ctrl+C для выхода)\n")
         
         try:
@@ -115,19 +121,19 @@ class AIAgent:
                     if not message:
                         continue
                     
-                    if message == "/exit":
+                    if message == "/выход":
                         await self.handle_exit()
-                        break
+                        return
                     
-                    if message == "/new":
+                    if message == "/нов":
                         await self.handle_new()
                         continue
                     
-                    if message == "/ses":
+                    if message == "/чаты":
                         await self.handle_ses()
                         continue
                     
-                    if message == "/models":
+                    if message == "/модели":
                         await self.handle_models()
                         continue
                     
