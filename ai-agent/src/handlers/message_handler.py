@@ -96,8 +96,9 @@ class MessageHandler:
         
         system_prompt = """You are an AI assistant that uses tools to help users. 
 CRITICAL: You must ALWAYS respond in valid JSON format. Never respond with plain text.
+DO NOT use markdown code blocks (```json ... ```). Respond with raw JSON only.
 
-Response formats:
+Response formats - choose ONLY ONE:
 
 1. For using a tool (REQUIRED fields: thought, action, args):
 {"thought": "your reasoning", "action": "tool_name", "args": {"param": "value"}}
@@ -111,9 +112,15 @@ Available tools:
 2. For final answer:
 {"final_answer": "your response"}
 
-IMPORTANT: After receiving tool results, you must still respond in JSON format. If the tool result answers the user's question, use final_answer format. If you need to use another tool, use the tool format.
+IMPORTANT RULES:
+- Return ONLY ONE JSON object per response
+- NEVER return both action and final_answer in the same response
+- After receiving tool results, you must still respond in JSON format
+- If the tool result answers the user's question, use final_answer format
+- If you need to use another tool, use the tool format
+- If no tool is suitable, use final_answer format to answer directly
 
-NEVER respond with plain text. ALWAYS respond with valid JSON only."""
+NEVER respond with plain text. ALWAYS respond with valid JSON only. NO markdown code blocks."""
         
         while step_count < self.max_steps:
             step_count += 1
@@ -157,7 +164,26 @@ NEVER respond with plain text. ALWAYS respond with valid JSON only."""
                 tool = self.tools.get_tool(action)
                 
                 if not tool:
-                    return f"Неизвестный инструмент: {action}"
+                    self.logger.warning(f"Unknown tool: {action}, asking LLM to answer directly")
+                    # Ask LLM to answer without tools
+                    direct_prompt = f"""The user asked: {initial_message}
+                    
+I don't have a suitable tool for this. Please answer the question directly without using any tools.
+Respond in JSON format: {{"final_answer": "your response"}}"""
+                    
+                    direct_response = await self.llm_service.generate_response(
+                        direct_prompt,
+                        system_prompt=system_prompt
+                    )
+                    
+                    direct_answer = self.llm_service.parse_final_answer(direct_response)
+                    
+                    if direct_answer:
+                        if self.current_session:
+                            self.current_session.add_message("assistant", direct_answer)
+                        return direct_answer
+                    
+                    return response
                 
                 try:
                     tool_result = await tool.execute(args)

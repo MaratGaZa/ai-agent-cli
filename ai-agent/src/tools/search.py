@@ -40,10 +40,10 @@ class SearchTool:
             stdout, stderr = await process.communicate()
             
             if process.returncode != 0:
-                error_msg = stderr.decode() if stderr else "Unknown error"
+                error_msg = stderr.decode(errors='replace') if stderr else "Unknown error"
                 return f"Ошибка поиска: {error_msg}"
             
-            results = stdout.decode().strip()
+            results = stdout.decode(errors='replace').strip()
             return f"Результаты поиска:\n{results}"
             
         except asyncio.TimeoutError:
